@@ -1,0 +1,1 @@
+hbmk2.exe okato_sql.hbp -b -comp=mingw
