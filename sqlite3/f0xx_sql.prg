@@ -9,7 +9,7 @@
 Static textBeginTrans := 'BEGIN TRANSACTION;'
 Static textCommitTrans := 'COMMIT;'
 
-// 28.03.26
+// 23.08.26
 Function make_f0xx( db, source, destination )
 
   make_f002( db, source )
@@ -19,12 +19,12 @@ Function make_f0xx( db, source, destination )
   make_f014( db, source )
   make_f019( db, source )
 
-  make_f031( source, destination )
-  make_f032( source, destination )
-  make_f033( source, destination )
-  make_f034( source, destination )
-  make_f037( source, destination )
-  make_f038( source, destination )
+//  make_f031( source, destination )
+//  make_f032( source, destination )
+//  make_f033( source, destination )
+//  make_f034( source, destination )
+//  make_f037( source, destination )
+//  make_f038( source, destination )
 
   make_f031s( db, source )
   make_f032s( db, source )
