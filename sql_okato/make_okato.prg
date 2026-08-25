@@ -19,14 +19,13 @@ Function make_okato( db, source )
 
   Return Nil
 
-// 23.08.26
+// 25.08.26
 function make_okatod( db, source )
 
 //  OKATO, C, 2 ; NAME, C, 72 ; KOL, N, 3;
 
   Local cmdText, table
-  local oXmlDoc, oXmlNode
-  local nameRef, nfile, k, j
+  local nameRef, nfile
   local mOKATO, mNAME, mKOL
   Local count := 0, cmdTextInsert := textBeginTrans
 
@@ -43,56 +42,44 @@ function make_okatod( db, source )
   Endif
 
   create_table( db, table, cmdText )
-/*
-  oXmlDoc := HXMLDoc():Read( nfile )
-  IF ! Empty( oXmlDoc:aItems )
-    k := Len( oXmlDoc:aItems[ 1 ]:aItems )
-    for j := 1 to k
-      oXmlNode := oXmlDoc:aItems[ 1 ]:aItems[ j ]
-      if 'ZAP' == Upper( oXmlNode:title )
-        mUIDMO := mo_read_xml_stroke( oXmlNode, 'UIDMO', )
-        if SubStr( mUIDMO, 1, 2 ) == '34'
-          mIDADDRESS := mo_read_xml_stroke( oXmlNode, 'IDADDRESS', )
-          mUIDSPMO := read_xml_stroke_1251_to_utf8( oXmlNode, 'UIDSPMO', )
-          mN_DOC := read_xml_stroke_1251_to_utf8( oXmlNode, 'N_DOC', )
-          mADDR := read_xml_stroke_1251_to_utf8( oXmlNode, 'ADDR', )
-          mADDR_GAR := read_xml_stroke_1251_to_utf8( oXmlNode, 'ADDR_GAR', )
+  use ( nfile ) new alias okatod
+  okatod->( dbGoTop() )
+  do while ! okatod->( Eof() )
+    mOKATO := Hb_Translate( okatod->okato, 'RU866', 'UTF8'  )
+    mNAME := Hb_Translate( okatod->name, 'RU866', 'UTF8'  )
+    mKOL := okatod->kol
 
-          count++
-          cmdTextInsert += 'INSERT INTO f038( idaddress, uidmo, uidspmo, n_doc, addr, addr_gar ) VALUES(' ;
-          + "" + mIDADDRESS + "," ;
-          + "'" + mUIDMO + "'," ;
-          + "'" + mUIDSPMO + "'," ;
-          + "'" + mN_DOC + "'," ;
-          + "'" + mADDR + "'," ;
-          + "'" + mADDR_GAR + "');"
-          If count == COMMIT_COUNT
-            cmdTextInsert += textCommitTrans
-            sqlite3_exec( db, cmdTextInsert, , .t., 'RU866' )
-            count := 0
-            cmdTextInsert := textBeginTrans
-          Endif
-        endif
-      endif
-    next j
-    If count > 0
+    count++
+    cmdTextInsert += 'INSERT INTO okatod( okato, name, kol ) VALUES(' ;
+      + "'" + AllTrim( mOKATO ) + "'," ;
+      + "'" + AllTrim( mNAME ) + "'," ;
+      + "" + Str( mKOL ) + ");"
+    If count == COMMIT_COUNT
       cmdTextInsert += textCommitTrans
       sqlite3_exec( db, cmdTextInsert, , .t., 'RU866' )
+      count := 0
+      cmdTextInsert := textBeginTrans
     Endif
-  endif
-*/
+
+    okatod->( dbSkip() )
+  enddo
+  okatod->( dbCloseArea() )
+  If count > 0
+    cmdTextInsert += textCommitTrans
+    sqlite3_exec( db, cmdTextInsert, , .t., 'RU866' )
+  Endif
+
   out_obrabotka_eol()
 
   return Nil
 
-// 23.08.26
+// 25.08.26
 function make_okatoo( db, source )
 
 //    OKATO, C, 5; NAME, C, 72; FL_VIBOR, N,  2; FL_ZAGOL, N, 2; TIP, N, 2; SELO, N, 2;
 
   Local cmdText, table
-  local oXmlDoc, oXmlNode
-  local nameRef, nfile, k, j
+  local nameRef, nfile
   local mOKATO, mNAME, mFL_VIBOR, mFL_ZAGOL, mTIP, mSELO
   Local count := 0, cmdTextInsert := textBeginTrans
 
@@ -109,53 +96,50 @@ function make_okatoo( db, source )
   Endif
 
   create_table( db, table, cmdText )
-/*
-  oXmlDoc := HXMLDoc():Read( nfile )
-  IF ! Empty( oXmlDoc:aItems )
-    k := Len( oXmlDoc:aItems[ 1 ]:aItems )
-    for j := 1 to k
-      oXmlNode := oXmlDoc:aItems[ 1 ]:aItems[ j ]
-      if 'ZAP' == Upper( oXmlNode:title )
-        mMCOD := mo_read_xml_stroke( oXmlNode, 'MCOD', )
-        if SubStr( mMCOD, 1, 2 ) == '34'
-          mIDMO := read_xml_stroke_1251_to_utf8( oXmlNode, 'IDMO', )
-          mOID_MO := read_xml_stroke_1251_to_utf8( oXmlNode, 'OID_MO', )
-          mUIDMO := read_xml_stroke_1251_to_utf8( oXmlNode, 'UIDMO', )
-          mN_DOC := read_xml_stroke_1251_to_utf8( oXmlNode, 'N_DOC', )
-          count++
-          cmdTextInsert += 'INSERT INTO f037( idmo, oid_mo, mcod, uidmo, n_doc ) VALUES(' ;
-          + "'" + mIDMO + "'," ;
-          + "'" + mOID_MO + "'," ;
-          + "'" + mMCOD + "'," ;
-          + "'" + mUIDMO + "'," ;
-          + "'" + mN_DOC + "');"
-          If count == COMMIT_COUNT
-            cmdTextInsert += textCommitTrans
-            sqlite3_exec( db, cmdTextInsert, , .t., 'RU866' )
-            count := 0
-            cmdTextInsert := textBeginTrans
-          Endif
-        endif
-      endif
-    next j
-    If count > 0
+  use ( nfile ) new alias okatoo
+  okatoo->( dbGoTop() )
+  do while ! okatoo->( Eof() )
+    mOKATO := Hb_Translate( okatoo->okato, 'RU866', 'UTF8'  )
+    mNAME := Hb_Translate( okatoo->name, 'RU866', 'UTF8'  )
+    mFL_VIBOR := okatoo->fl_vibor
+    mFL_ZAGOL := okatoo->fl_zagol
+    mTIP := okatoo->tip
+    mSELO := okatoo->selo
+
+    count++
+    cmdTextInsert += 'INSERT INTO okatoo( okato, name, fl_vibor, fl_zagol, tip, selo ) VALUES(' ;
+      + "'" + AllTrim( mOKATO ) + "'," ;
+      + "'" + AllTrim( mNAME ) + "'," ;
+      + Str( mFL_VIBOR ) + "," ;
+      + Str( mFL_ZAGOL ) + "," ;
+      + Str( mTIP ) + "," ;
+      + Str( mSELO ) + ");"
+    If count == COMMIT_COUNT
       cmdTextInsert += textCommitTrans
       sqlite3_exec( db, cmdTextInsert, , .t., 'RU866' )
+      count := 0
+      cmdTextInsert := textBeginTrans
     Endif
-  endif
-*/
+
+    okatoo->( dbSkip() )
+  enddo
+  okatoo->( dbCloseArea() )
+  If count > 0
+    cmdTextInsert += textCommitTrans
+    sqlite3_exec( db, cmdTextInsert, , .t., 'RU866' )
+  Endif
+
   out_obrabotka_eol()
 
   return Nil
 
-// 23.08.26
+// 25.08.26
 function make_okator( db, source )
 
 //  OKATO, C, 2 ; NAME, C, 72 ;
 
   Local cmdText, table
-  local oXmlDoc, oXmlNode
-  local nameRef, nfile, k, j
+  local nameRef, nfile
   local mOKATO, mNAME
   Local count := 0, cmdTextInsert := textBeginTrans
 
@@ -172,54 +156,43 @@ function make_okator( db, source )
   Endif
 
   create_table( db, table, cmdText )
-/*
-  oXmlDoc := HXMLDoc():Read( nfile )
-  IF ! Empty( oXmlDoc:aItems )
-    k := Len( oXmlDoc:aItems[ 1 ]:aItems )
-    for j := 1 to k
-      oXmlNode := oXmlDoc:aItems[ 1 ]:aItems[ j ]
-      if 'ZAP' == Upper( oXmlNode:title )
-        mUIDSPMO := mo_read_xml_stroke( oXmlNode, 'UIDSPMO', )
-        if SubStr( mUIDSPMO, 1, 2 ) == '34'
-          mIDADDRESS := mo_read_xml_stroke( oXmlNode, 'IDADDRESS', )
-          mMPVID := mo_read_xml_stroke( oXmlNode, 'MPVID', )
-          mMPUSL := mo_read_xml_stroke( oXmlNode, 'MPUSL', )
-          mMPROF := mo_read_xml_stroke( oXmlNode, 'MPROF', )
 
-          count++
-          cmdTextInsert += 'INSERT INTO f034( uidspmo, idaddress, mpvid, mpusl, mprof ) VALUES(' ;
-          + "'" + mUIDSPMO + "'," ;
-          + "" + mIDADDRESS + "," ;
-          + "" + mMPVID + "," ;
-          + "" + mMPUSL + "," ;
-          + "" + mMPROF + ");"
-          If count == COMMIT_COUNT
-            cmdTextInsert += textCommitTrans
-            sqlite3_exec( db, cmdTextInsert, , .t., 'RU866' )
-            count := 0
-            cmdTextInsert := textBeginTrans
-          Endif
-        endif
-      endif
-    next j
-    If count > 0
+  use ( nfile ) new alias okator
+  okator->( dbGoTop() )
+  do while ! okator->( Eof() )
+    mOKATO := Hb_Translate( okator->okato, 'RU866', 'UTF8'  )
+    mNAME := Hb_Translate( okator->name, 'RU866', 'UTF8'  )
+
+    count++
+    cmdTextInsert += 'INSERT INTO okator( okato, name ) VALUES(' ;
+      + "'" + AllTrim( mOKATO ) + "'," ;
+      + "'" + AllTrim( mNAME ) + "');"
+    If count == COMMIT_COUNT
       cmdTextInsert += textCommitTrans
       sqlite3_exec( db, cmdTextInsert, , .t., 'RU866' )
+      count := 0
+      cmdTextInsert := textBeginTrans
     Endif
-  endif
-*/
+
+    okator->( dbSkip() )
+  enddo
+  okator->( dbCloseArea() )
+  If count > 0
+    cmdTextInsert += textCommitTrans
+    sqlite3_exec( db, cmdTextInsert, , .t., 'RU866' )
+  Endif
+
   out_obrabotka_eol()
 
   return Nil
 
-// 23.08.26
+// 25.08.26
 Function make_okatos( db, source )
 
 //  UIDSPMO, C, 17 ; IDSPMO, C, 17 ; NAM_SK, C, 80 ; NAM_SPMO, C, 150 ; OSP, C, 1;
 
   Local cmdText, table
-  local oXmlDoc, oXmlNode
-  local nameRef, nfile, k, j
+  local nameRef, nfile, i := 0
   local mOKATO, mNAME, mFL_VIBOR, mFL_ZAGOL, mTIP, mSELO, mFL_N
   Local count := 0, cmdTextInsert := textBeginTrans
 
@@ -236,42 +209,44 @@ Function make_okatos( db, source )
   Endif
 
   create_table( db, table, cmdText )
-/*
-  oXmlDoc := HXMLDoc():Read( nfile )
-  IF ! Empty( oXmlDoc:aItems )
-    k := Len( oXmlDoc:aItems[ 1 ]:aItems )
-    FOR j := 1 TO k
-      oXmlNode := oXmlDoc:aItems[ 1 ]:aItems[ j ]
-      IF 'ZAP' == Upper( oXmlNode:title )
-        mUIDSPMO := read_xml_stroke_1251_to_utf8( oXmlNode, 'UIDSPMO', )
-        mOSP := read_xml_stroke_1251_to_utf8( oXmlNode, 'OSP', )
-        if SubStr( mUIDSPMO, 1, 2 ) == '34' .and. mOSP == '0'
-          mIDSPMO := read_xml_stroke_1251_to_utf8( oXmlNode, 'IDSPMO', )
-          mNameSk := read_xml_stroke_1251_to_utf8( oXmlNode, 'NAM_SK_SPMO', )
-          mNameSPMO := read_xml_stroke_1251_to_utf8( oXmlNode, 'NAM_SPMO', )
+  use ( nfile ) new alias okatos
+  okatos->( dbGoTop() )
+  do while ! okatos->( Eof() )
+    i++
+    mOKATO := Hb_Translate( okatos->okato, 'RU866', 'UTF8'  )
+    mNAME := Hb_Translate( okatos->name, 'RU866', 'UTF8'  )
+    mFL_VIBOR := okatos->fl_vibor
+    mFL_ZAGOL := okatos->fl_zagol
+    mTIP := okatos->tip
+    mSELO := okatos->selo
+    mFL_N := okatos->fl_n
 
-          count++
-          cmdTextInsert += 'INSERT INTO f033( uidspmo, idspmo, nam_sk, nam_spmo, osp ) VALUES(' ;
-          + "'" + mUIDSPMO + "'," ;
-          + "'" + mIDSPMO + "'," ;
-          + "'" + mNameSk + "'," ;
-          + "'" + mNameSPMO + "'," ;
-          + "'" + mOSP + "');"
-          If count == COMMIT_COUNT
-            cmdTextInsert += textCommitTrans
-            sqlite3_exec( db, cmdTextInsert, , .t., 'RU866' )
-            count := 0
-            cmdTextInsert := textBeginTrans
-          Endif
-        endif
-      ENDIF
-    NEXT j
-    If count > 0
+    count++
+    cmdTextInsert += 'INSERT INTO okatos( okato, name, fl_vibor, fl_zagol, tip, selo, fl_n ) VALUES(' ;
+      + "'" + AllTrim( mOKATO ) + "'," ;
+      + "'" + AllTrim( mNAME ) + "'," ;
+      + AllTrim( Str( mFL_VIBOR ) ) + "," ;
+      + AllTrim( Str( mFL_ZAGOL ) ) + "," ;
+      + AllTrim( Str( mTIP ) ) + "," ;
+      + AllTrim( Str( mSELO ) ) + "," ;
+      + AllTrim( Str( mFL_N ) ) + ");"
+    If count == COMMIT_COUNT
       cmdTextInsert += textCommitTrans
       sqlite3_exec( db, cmdTextInsert, , .t., 'RU866' )
+      count := 0
+      cmdTextInsert := textBeginTrans
     Endif
-  endif
-*/
+
+    okatos->( dbSkip() )
+  enddo
+  okatos->( dbCloseArea() )
+  If count > 0
+    cmdTextInsert += textCommitTrans
+    sqlite3_exec( db, cmdTextInsert, , .t., 'RU866' )
+  Endif
+
+  OutStd( 'I = ' + Str( i ), hb_eol() )
+
   out_obrabotka_eol()
 
   return nil
