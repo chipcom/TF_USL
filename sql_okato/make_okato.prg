@@ -12,9 +12,9 @@ Static textCommitTrans := 'COMMIT;'
 // 23.08.26
 Function make_okato( db, source )
 
-  make_okatod( db, source )
-  make_okatoo( db, source )
-  make_okator( db, source )
+//  make_okatod( db, source )
+//  make_okatoo( db, source )
+//  make_okator( db, source )
   make_okatos( db, source )
 
   Return Nil
@@ -186,7 +186,7 @@ function make_okator( db, source )
 
   return Nil
 
-// 25.08.26
+// 26.08.26
 Function make_okatos( db, source )
 
 //  UIDSPMO, C, 17 ; IDSPMO, C, 17 ; NAM_SK, C, 80 ; NAM_SPMO, C, 150 ; OSP, C, 1;
@@ -196,7 +196,8 @@ Function make_okatos( db, source )
   local mOKATO, mNAME, mFL_VIBOR, mFL_ZAGOL, mTIP, mSELO, mFL_N
   Local count := 0, cmdTextInsert := textBeginTrans
 
-  cmdText := 'CREATE TABLE okatos( okato TEXT(11), name TEXT(72), fl_vibor INTEGER, fl_zagol INTEGER, tip INTEGER, selo INTEGER, fl_n INTEGER, PRIMARY KEY ( okato ) )'
+//  cmdText := 'CREATE TABLE okatos( okato TEXT(11), name TEXT(72), fl_vibor INTEGER, fl_zagol INTEGER, tip INTEGER, selo INTEGER, fl_n INTEGER, PRIMARY KEY ( okato ) )'
+  cmdText := 'CREATE TABLE okatos( okato TEXT(11), name TEXT, fl_vibor INTEGER, fl_zagol INTEGER, tip INTEGER, selo INTEGER, fl_n INTEGER )'
 
   table := 'okatos'
   nameRef := '_okatos.dbf'
@@ -232,7 +233,9 @@ Function make_okatos( db, source )
       + AllTrim( Str( mFL_N ) ) + ");"
     If count == COMMIT_COUNT
       cmdTextInsert += textCommitTrans
+//  OutStd( cErrorMsg( sqlite3_exec( db, cmdTextInsert, , .t., 'RU866' ), .f. ), hb_eol() )
       sqlite3_exec( db, cmdTextInsert, , .t., 'RU866' )
+
       count := 0
       cmdTextInsert := textBeginTrans
     Endif
@@ -242,7 +245,7 @@ Function make_okatos( db, source )
   okatos->( dbCloseArea() )
   If count > 0
     cmdTextInsert += textCommitTrans
-    sqlite3_exec( db, cmdTextInsert, , .t., 'RU866' )
+    cErrorMsg( sqlite3_exec( db, cmdTextInsert, , .t., 'RU866' ) )
   Endif
 
   OutStd( 'I = ' + Str( i ), hb_eol() )
@@ -250,3 +253,9 @@ Function make_okatos( db, source )
   out_obrabotka_eol()
 
   return nil
+
+FUNCTION cErrorMsg( nError, lShortMsg )
+
+   hb_default( @lShortMsg, .T. )
+
+   RETURN iif( lShortMsg, hb_sqlite3_errstr_short( nError ), sqlite3_errstr( nError ) )
