@@ -73,7 +73,7 @@ function make_okatod( db, source )
 
   return Nil
 
-// 25.08.26
+// 26.08.26
 function make_okatoo( db, source )
 
 //    OKATO, C, 5; NAME, C, 72; FL_VIBOR, N,  2; FL_ZAGOL, N, 2; TIP, N, 2; SELO, N, 2;
@@ -83,7 +83,8 @@ function make_okatoo( db, source )
   local mOKATO, mNAME, mFL_VIBOR, mFL_ZAGOL, mTIP, mSELO
   Local count := 0, cmdTextInsert := textBeginTrans
 
-  cmdText := 'CREATE TABLE okatoo( okato TEXT(5), name TEXT(72), fl_vibor INTEGER, fl_zagol INTEGER, tip INTEGER, selo INTEGER, PRIMARY KEY ( okato ) )'
+//  cmdText := 'CREATE TABLE okatoo( okato TEXT(5), name TEXT(72), fl_vibor INTEGER, fl_zagol INTEGER, tip INTEGER, selo INTEGER, PRIMARY KEY ( okato ) )'
+  cmdText := 'CREATE TABLE okatoo( okato TEXT(5), name TEXT(72), fl_vibor INTEGER, fl_zagol INTEGER, tip INTEGER, selo INTEGER )'
 
   table := 'okatoo'
   nameRef := '_okatoo.dbf'
@@ -190,9 +191,15 @@ function make_okator( db, source )
 Function make_okatos( db, source )
 
 //  UIDSPMO, C, 17 ; IDSPMO, C, 17 ; NAM_SK, C, 80 ; NAM_SPMO, C, 150 ; OSP, C, 1;
-
+/*
+SELECT okato
+FROM okatos
+GROUP BY okato
+HAVING COUNT(okato) > 1;
+*/
   Local cmdText, table
-  local nameRef, nfile, i := 0
+  local nameRef, nfile
+  local nameView
   local mOKATO, mNAME, mFL_VIBOR, mFL_ZAGOL, mTIP, mSELO, mFL_N
   Local count := 0, cmdTextInsert := textBeginTrans
 
@@ -213,7 +220,6 @@ Function make_okatos( db, source )
   use ( nfile ) new alias okatos
   okatos->( dbGoTop() )
   do while ! okatos->( Eof() )
-    i++
     mOKATO := Hb_Translate( okatos->okato, 'RU866', 'UTF8'  )
     mNAME := Hb_Translate( okatos->name, 'RU866', 'UTF8'  )
     mFL_VIBOR := okatos->fl_vibor
@@ -233,7 +239,6 @@ Function make_okatos( db, source )
       + AllTrim( Str( mFL_N ) ) + ");"
     If count == COMMIT_COUNT
       cmdTextInsert += textCommitTrans
-//  OutStd( cErrorMsg( sqlite3_exec( db, cmdTextInsert, , .t., 'RU866' ), .f. ), hb_eol() )
       sqlite3_exec( db, cmdTextInsert, , .t., 'RU866' )
 
       count := 0
@@ -248,7 +253,17 @@ Function make_okatos( db, source )
     cErrorMsg( sqlite3_exec( db, cmdTextInsert, , .t., 'RU866' ) )
   Endif
 
-  OutStd( 'I = ' + Str( i ), hb_eol() )
+    nameView := 'okatos8'
+    If sqlite3_exec( db, 'DROP VIEW if EXISTS ' + nameView ) == SQLITE_OK
+      OutStd( 'DROP VIEW ' + nameView + ' - Ok' + hb_eol() )
+    Endif
+    cmdText := "CREATE VIEW " + nameView + " AS SELECT okato, name, fl_vibor, fl_zagol, tip, selo, fl_n FROM okatos WHERE okato LIKE '18%';"
+    If sqlite3_exec( db, cmdText ) == SQLITE_OK
+      OutStd( 'CREATE VIEW ' + nameView + ' - Ok' + hb_eol() )
+    Else
+      OutStd( 'CREATE VIEW ' + nameView + ' - False' + hb_eol() )
+      Return Nil
+    Endif
 
   out_obrabotka_eol()
 
