@@ -187,7 +187,7 @@ function make_okator( db, source )
 
   return Nil
 
-// 26.08.26
+// 27.08.26
 Function make_okatos( db, source )
 
 //  UIDSPMO, C, 17 ; IDSPMO, C, 17 ; NAM_SK, C, 80 ; NAM_SPMO, C, 150 ; OSP, C, 1;
@@ -199,7 +199,7 @@ HAVING COUNT(okato) > 1;
 */
   Local cmdText, table
   local nameRef, nfile
-  local nameView
+  local nameView, nError
   local mOKATO, mNAME, mFL_VIBOR, mFL_ZAGOL, mTIP, mSELO, mFL_N
   Local count := 0, cmdTextInsert := textBeginTrans
 
@@ -239,8 +239,10 @@ HAVING COUNT(okato) > 1;
       + AllTrim( Str( mFL_N ) ) + ");"
     If count == COMMIT_COUNT
       cmdTextInsert += textCommitTrans
-      sqlite3_exec( db, cmdTextInsert, , .t., 'RU866' )
-
+      nError := sqlite3_exec( db, cmdTextInsert, , .t., 'RU866' )
+      if nError != SQLITE_OK
+        OutErr( cErrorMsg( nError, .f. ) + hb_eol() )
+      endif
       count := 0
       cmdTextInsert := textBeginTrans
     Endif
@@ -250,20 +252,24 @@ HAVING COUNT(okato) > 1;
   okatos->( dbCloseArea() )
   If count > 0
     cmdTextInsert += textCommitTrans
-    cErrorMsg( sqlite3_exec( db, cmdTextInsert, , .t., 'RU866' ) )
+    nError := sqlite3_exec( db, cmdTextInsert, , .t., 'RU866' )
+    if nError != SQLITE_OK
+      OutErr( cErrorMsg( nError, .f. ) + hb_eol() )
+    endif
   Endif
 
-    nameView := 'okatos8'
-    If sqlite3_exec( db, 'DROP VIEW if EXISTS ' + nameView ) == SQLITE_OK
-      OutStd( 'DROP VIEW ' + nameView + ' - Ok' + hb_eol() )
-    Endif
-    cmdText := "CREATE VIEW " + nameView + " AS SELECT okato, name, fl_vibor, fl_zagol, tip, selo, fl_n FROM okatos WHERE okato LIKE '18%';"
-    If sqlite3_exec( db, cmdText ) == SQLITE_OK
-      OutStd( 'CREATE VIEW ' + nameView + ' - Ok' + hb_eol() )
-    Else
-      OutStd( 'CREATE VIEW ' + nameView + ' - False' + hb_eol() )
-      Return Nil
-    Endif
+  nameView := 'okatos8'
+  If sqlite3_exec( db, 'DROP VIEW if EXISTS ' + nameView ) == SQLITE_OK
+    OutStd( 'DROP VIEW ' + nameView + ' - Ok' + hb_eol() )
+  Endif
+  cmdText := "CREATE VIEW " + nameView + " AS SELECT okato, name, fl_vibor, fl_zagol, tip, selo, fl_n FROM okatos WHERE okato LIKE '18%';"
+  If ( nError := sqlite3_exec( db, cmdText ) ) == SQLITE_OK
+    OutStd( 'CREATE VIEW ' + nameView + ' - Ok' + hb_eol() )
+  Else
+    OutErr( cErrorMsg( nError, .f. ) + hb_eol() )
+//    OutErr( 'CREATE VIEW ' + nameView + ' - False' + hb_eol() )
+//    Return Nil
+  Endif
 
   out_obrabotka_eol()
 
