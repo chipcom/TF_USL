@@ -9,12 +9,12 @@
 Static textBeginTrans := 'BEGIN TRANSACTION;'
 Static textCommitTrans := 'COMMIT;'
 
-// 23.08.26
+// 27.08.26
 Function make_okato( db, source )
 
-//  make_okatod( db, source )
-//  make_okatoo( db, source )
-//  make_okator( db, source )
+  make_okatod( db, source )
+  make_okatoo( db, source )
+  make_okator( db, source )
   make_okatos( db, source )
 
   Return Nil
@@ -190,7 +190,7 @@ function make_okator( db, source )
 // 27.08.26
 Function make_okatos( db, source )
 
-//  UIDSPMO, C, 17 ; IDSPMO, C, 17 ; NAM_SK, C, 80 ; NAM_SPMO, C, 150 ; OSP, C, 1;
+//    OKATO, C, 11; NAME, C, 72; FL_VIBOR, N,  2; FL_ZAGOL, N, 2; TIP, N, 2; SELO, N, 2; FL_N, N, 2;
 /*
 SELECT okato
 FROM okatos
@@ -203,8 +203,8 @@ HAVING COUNT(okato) > 1;
   local mOKATO, mNAME, mFL_VIBOR, mFL_ZAGOL, mTIP, mSELO, mFL_N
   Local count := 0, cmdTextInsert := textBeginTrans
 
-//  cmdText := 'CREATE TABLE okatos( okato TEXT(11), name TEXT(72), fl_vibor INTEGER, fl_zagol INTEGER, tip INTEGER, selo INTEGER, fl_n INTEGER, PRIMARY KEY ( okato ) )'
-  cmdText := 'CREATE TABLE okatos( okato TEXT(11), name TEXT, fl_vibor INTEGER, fl_zagol INTEGER, tip INTEGER, selo INTEGER, fl_n INTEGER )'
+  cmdText := 'CREATE TABLE okatos( okato TEXT(11), name TEXT, fl_vibor INTEGER, fl_zagol INTEGER, tip INTEGER, selo INTEGER, fl_n INTEGER, PRIMARY KEY ( okato ) )'
+//  cmdText := 'CREATE TABLE okatos( okato TEXT(11), name TEXT, fl_vibor INTEGER, fl_zagol INTEGER, tip INTEGER, selo INTEGER, fl_n INTEGER )'
 
   table := 'okatos'
   nameRef := '_okatos.dbf'
