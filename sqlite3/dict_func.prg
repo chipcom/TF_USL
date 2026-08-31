@@ -107,3 +107,9 @@ Function out_obrabotka_count( j, k )
   // OutStd( str(j / k * 100, 6, 2) + "%" )
 
   Return Nil
+
+FUNCTION cErrorMsg( nError, lShortMsg )
+
+   hb_default( @lShortMsg, .T. )
+
+   RETURN iif( lShortMsg, hb_sqlite3_errstr_short( nError ), sqlite3_errstr( nError ) )
