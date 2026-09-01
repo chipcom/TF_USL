@@ -128,7 +128,7 @@ Procedure Main( ... )
   sqlite3_exec( db, 'PRAGMA page_size=4096' )
 
   // make_O0xx(db, source)
-  make_okato( db, source )  
+  //  make_okato( db, source )  
   make_Q0xx(db, source)
   make_F0xx( db, source, destination )
 
