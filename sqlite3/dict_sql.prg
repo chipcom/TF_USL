@@ -8,7 +8,7 @@
 
 // #define TRACE
 
-// 31.08.26
+// 02.09.26
 Procedure Main( ... )
 
   Local cParam, cParamL
@@ -127,13 +127,12 @@ Procedure Main( ... )
   sqlite3_exec( db, 'PRAGMA auto_vacuum=0' )
   sqlite3_exec( db, 'PRAGMA page_size=4096' )
 
-  // make_O0xx(db, source)
-  //  make_okato( db, source )  
-  make_Q0xx(db, source)
+  make_O0xx(db, source)
+//  make_okato( db, source )  
   make_F0xx( db, source, destination )
-
-  make_v0xx( db, source )
   make_N0xx(db, source)
+  make_Q0xx(db, source)
+  make_v0xx( db, source )
   make_other(db, source, destination )
   make_mzdrav(db, source)
 
