@@ -61,7 +61,7 @@ external errorsys
 function prefixFileName()
   return '_mo' + substr( CURENT_YEAR, 4, 1 )
 
-// 27.02.26
+// 25.11.26
 proc main( ... )
 
   Local _mo_usl := { ;
@@ -78,7 +78,7 @@ proc main( ... )
     {'IDSP',       'C',      2,      0}, ;
     {'IDSPS',      'C',      8,      0}, ;
     {'KSLP',       'N',      2,      0}, ;
-    {'KSLPS',      'C',     30,      0}, ;
+    {'KSLPS',      'C',     40,      0}, ;
     {'KIRO',       'N',      2,      0}, ;
     {'KIROS',      'C',     30,      0}, ;
     {'UETV',       'N',      5,      2}, ; // УЕТ - сейчас не используются

@@ -468,7 +468,7 @@ Function work_mo_uslf( source, destination )
   dbCloseAll()
   return .t.
 
-// 31.07.26
+// 25.11.26
 Function work_t006(source, destination)
 
   Local oXmlDoc, oXmlNode, af := {}
@@ -492,7 +492,7 @@ Function work_t006(source, destination)
     { 'IDSP',      'C',   2, 0 }, ;
     { 'IDSPS',     'C',   8, 0 }, ;
     { 'KSLP',      'N',   2, 0 }, ;
-    { 'KSLPS',     'C',  30, 0 }, ;
+    { 'KSLPS',     'C',  40, 0 }, ;
     { 'KIRO',      'N',   2, 0 }, ;
     { 'KIROS',     'C',  30, 0 }, ;
     { 'UETV',      'N',   5, 2 }, ; // УЕТ - сейчас не используются
@@ -826,7 +826,7 @@ Function work_t006_old(source, destination)
     {'IDSP',       'C',      2,      0}, ;
     {'IDSPS',      'C',      8,      0}, ;
     {'KSLP',       'N',      2,      0}, ;
-    {'KSLPS',      'C',     30,      0}, ;
+    {'KSLPS',      'C',     40,      0}, ;
     {'KIRO',       'N',      2,      0}, ;
     {'KIROS',      'C',     15,      0}, ;
     {'UETV',       'N',      5,      2}, ; // УЕТ - сейчас не используются
