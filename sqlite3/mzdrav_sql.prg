@@ -20,7 +20,7 @@ REQUEST HB_CODEPAGE_RU1251
 Static textBeginTrans := 'BEGIN TRANSACTION;'
 Static textCommitTrans := 'COMMIT;'
 
-// 16.07.25
+// 03.12.26
 Function make_mzdrav( db, source )
 
 //  make_uslugi_mz(db, source) // не используем (для будующего)
@@ -30,7 +30,7 @@ Function make_mzdrav( db, source )
   make_implant( db, source )      // справочник имплантов
   make_MethIntro( db, source )    // справочник способов введения лекарственных препаратов
   make_mzrf798( db, source )    // справочник характеристик высвобождения активных веществ из лекарственных препаратов
-  make_mkb_mkbo( db, source )    // справочник Соответствие кодов МКБ-10 и кодов МКБ-О Топография для классификации TNM
+  make_M002( db, source )    // справочник Соответствие кодов МКБ-10 и кодов МКБ-О Топография для классификации TNM
   make_onko_stad( db, source )    // справочник TNM. Стадирование злокачественных опухолей
   Return Nil
 
@@ -436,8 +436,8 @@ function make_onko_stad_1( db, source )
   out_obrabotka_eol()
   return nil
 
-// 07.07.25
-function make_mkb_mkbo( db, source )
+// 03.12.26
+function make_M002( db, source )
 
   Local cmdText
   Local nfile, nameRef
@@ -452,7 +452,7 @@ function make_mkb_mkbo( db, source )
   // 4) TNM_8, TNM 8 версия, Логическое;
   
   // Логическое храним как целое 0 - false, 1 - true
-  cmdText := 'CREATE TABLE mkb_mkbo( icd10 TEXT(10) PRIMARY KEY NOT NULL, icd10top TEXT(10), tnm_7 INTEGER, tnm_8 INTEGER)'
+  cmdText := 'CREATE TABLE m002( icd10 TEXT(10) PRIMARY KEY NOT NULL, icd10top TEXT(10), tnm_7 INTEGER, tnm_8 INTEGER)'
 
   nameRef := '1.2.643.5.1.13.13.99.2.734.xml'  // может меняться из-за версий
   nfile := source + nameRef
@@ -460,17 +460,21 @@ function make_mkb_mkbo( db, source )
     out_error( FILE_NOT_EXIST, nfile )
     Return Nil
   Else
-    out_utf8_to_str( nameRef + ' - Соответствие кодов МКБ-10 и кодов МКБ-О Топография для классификации TNM', 'RU866' )
+    out_utf8_to_str( nameRef + ' - Соответствие кодов МКБ-10 и кодов МКБ-О Топография для классификации TNM (M002)', 'RU866' )
   Endif
 
   If sqlite3_exec( db, 'DROP TABLE IF EXISTS mkb_mkbo' ) == SQLITE_OK
     OutStd( 'DROP TABLE mkb_mkbo - Ok' + hb_eol() )
   Endif
 
+  If sqlite3_exec( db, 'DROP TABLE IF EXISTS m002' ) == SQLITE_OK
+    OutStd( 'DROP TABLE m002 - Ok' + hb_eol() )
+  Endif
+
   If sqlite3_exec( db, cmdText ) == SQLITE_OK
-    OutStd( 'CREATE TABLE mkb_mkbo - Ok' + hb_eol() )
+    OutStd( 'CREATE TABLE m002 - Ok' + hb_eol() )
   Else
-    OutStd( 'CREATE TABLE mkb_mkbo - False' + hb_eol() )
+    OutStd( 'CREATE TABLE m002 - False' + hb_eol() )
     Return Nil
   Endif
 
@@ -494,7 +498,7 @@ function make_mkb_mkbo( db, source )
               mTNM8 := iif( lower( mo_read_xml_stroke( oNode1, 'TNM_8', , , 'utf8' ) ) == 'true', '1', '0' )
 
             count++
-            cmdTextInsert := cmdTextInsert + "INSERT INTO mkb_mkbo( icd10, icd10top, tnm_7, tnm_8 ) VALUES("
+            cmdTextInsert := cmdTextInsert + "INSERT INTO m002( icd10, icd10top, tnm_7, tnm_8 ) VALUES("
             cmdTextInsert += "'" + mICD10 + "',"
             cmdTextInsert += "'" + mICD10T + "',"
             cmdTextInsert += "" + mTNM7 + ","
