@@ -24,14 +24,15 @@ Static textCommitTrans := 'COMMIT;'
 Function make_mzdrav( db, source )
 
 //  make_uslugi_mz(db, source) // не используем (для будующего)
+  make_M002( db, source )    // справочник Соответствие кодов МКБ-10 и кодов МКБ-О Топография для классификации TNM
   make_M003( db, source )       // профили медицинской помощи Минздрава
+  make_M004( db, source )    // справочник TNM. Стадирование злокачественных опухолей
   make_ed_izm( db, source )       // справочник единиц измерения
   make_severity( db, source )   // справочник тяжести заболевания
   make_implant( db, source )      // справочник имплантов
   make_MethIntro( db, source )    // справочник способов введения лекарственных препаратов
   make_mzrf798( db, source )    // справочник характеристик высвобождения активных веществ из лекарственных препаратов
-  make_M002( db, source )    // справочник Соответствие кодов МКБ-10 и кодов МКБ-О Топография для классификации TNM
-  make_onko_stad( db, source )    // справочник TNM. Стадирование злокачественных опухолей
+//  make_onko_stad( db, source )    // справочник TNM. Стадирование злокачественных опухолей
   Return Nil
 
 // 07.08.25
@@ -294,8 +295,8 @@ inkey(0)
   out_obrabotka_eol()
   return nil
 
-// 17.07.28
-function make_onko_stad_1( db, source )
+// 03.12.26
+function make_M004( db, source )
 
   Local cmdText
   Local nfile, nameRef
@@ -303,9 +304,9 @@ function make_onko_stad_1( db, source )
   Local oXmlDoc, oXmlNode, oNode1
   Local mID, mShort, mICDTop, mMorph, mStage, mTumor, mIDTumor
   Local mNodus, mIDNodus, mMetastasis, mIDMetastasis
-  Local mClassif, mVersion
-  Local mIDAddition, mAddition  // пока не используем
+  Local mVersion
   Local count := 0, cmdTextInsert := textBeginTrans
+//  Local mClassif, mIDAddition, mAddition  // пока не используем
 
   // 1) ID, Код, Целочисленное, обязательное поле, Обязательное;
   // 2) ShortNameOfTopography, Краткое наименование топографии, Строковое, обязательное поле,
@@ -334,14 +335,9 @@ function make_onko_stad_1( db, source )
   // 15) Version, Версия TNM, Целочисленное, обязательное поле, Обязательное;
 
   // Логическое храним как целое 0 - false, 1 - true
-/*  // пока не используем
-  cmdText := 'CREATE TABLE onko_stad( id INTEGER PRIMARY KEY NOT NULL, shortname TEXT(100), icdtop TEXT(10), morph TEXT(20), stage TEXT(5), '
-  cmdText += 'tumor TEXT(5), id_tumor INTEGER, nodus TEXT(5), id_nodus INTEGER, metastas TEXT(5), id_metastas INTEGER, '
-  cmdText += 'addition TEXT(5), id_addition INTEGER, classification INTEGER, versionTNM INTEGER)'
-*/
-  cmdText := 'CREATE TABLE onko_stad( id INTEGER PRIMARY KEY NOT NULL, icdtop TEXT(10), stage TEXT(5), '
-  cmdText += 'id_tumor INTEGER, id_nodus INTEGER, id_metastas INTEGER, '
-  cmdText += 'id_addition INTEGER, classification INTEGER, versionTNM INTEGER)'
+  cmdText := 'CREATE TABLE m004( id INTEGER PRIMARY KEY NOT NULL, icdtop TEXT(10), stage TEXT(5), '
+  cmdText += 'id_tumor INTEGER, id_nodus INTEGER, id_metastas INTEGER, versionTNM INTEGER)'
+//  cmdText += 'id_addition INTEGER, classification INTEGER, versionTNM INTEGER)'
 
   nameRef := '1.2.643.5.1.13.13.99.2.546.xml'  // может меняться из-за версий
   nfile := source + nameRef
@@ -352,14 +348,18 @@ function make_onko_stad_1( db, source )
     out_utf8_to_str( nameRef + ' - TNM. Стадирование злокачественных опухолей', 'RU866' )
   Endif
 
+  If sqlite3_exec( db, 'DROP TABLE IF EXISTS m004' ) == SQLITE_OK
+    OutStd( 'DROP TABLE m004 - Ok' + hb_eol() )
+  Endif
+
   If sqlite3_exec( db, 'DROP TABLE IF EXISTS onko_stad' ) == SQLITE_OK
     OutStd( 'DROP TABLE onko_stad - Ok' + hb_eol() )
   Endif
 
   If sqlite3_exec( db, cmdText ) == SQLITE_OK
-    OutStd( 'CREATE TABLE onko_stad - Ok' + hb_eol() )
+    OutStd( 'CREATE TABLE m004 - Ok' + hb_eol() )
   Else
-    OutStd( 'CREATE TABLE onko_stad - False' + hb_eol() )
+    OutStd( 'CREATE TABLE m004 - False' + hb_eol() )
     Return Nil
   Endif
 
@@ -388,35 +388,25 @@ function make_onko_stad_1( db, source )
               mIDNodus := mo_read_xml_stroke( oNode1, 'ID_Nodus', , , 'utf8' )
               mMetastasis := mo_read_xml_stroke( oNode1, 'Metastasis', , , 'utf8' )
               mIDMetastasis := mo_read_xml_stroke( oNode1, 'ID_Metastasis', , , 'utf8' )
-              mAddition := mo_read_xml_stroke( oNode1, 'Addition', , , 'utf8' )  // пока не используем
-              mIDAddition := mo_read_xml_stroke( oNode1, 'ID_Addition', , , 'utf8' )
-              mClassif := mo_read_xml_stroke( oNode1, 'Classification', , , 'utf8' )
+//              mAddition := mo_read_xml_stroke( oNode1, 'Addition', , , 'utf8' )  // пока не используем
+//              mIDAddition := mo_read_xml_stroke( oNode1, 'ID_Addition', , , 'utf8' )
+//              mClassif := mo_read_xml_stroke( oNode1, 'Classification', , , 'utf8' )
               mVersion := mo_read_xml_stroke( oNode1, 'Version', , , 'utf8' )
 
             count++
-/*            // пока не используем
-            cmdTextInsert := cmdTextInsert + "INSERT INTO onko_stad( id, shortname, icdtop, morph, stage, "
-            cmdTextInsert += "tumor, id_tumor, nodus, id_nodus, metastas, id_metastas, "
-            cmdTextInsert += "addition, id_addition, classification, versionTNM ) VALUES("
-*/
 
-            cmdTextInsert := cmdTextInsert + "INSERT INTO onko_stad( id, icdtop, stage, "
+            cmdTextInsert := cmdTextInsert + "INSERT INTO m004( id, icdtop, stage, "
             cmdTextInsert += "id_tumor, id_nodus, id_metastas, "
-            cmdTextInsert += "id_addition, classification, versionTNM ) VALUES("
+//            cmdTextInsert += "id_addition, classification, versionTNM ) VALUES("
+            cmdTextInsert += "versionTNM ) VALUES("
             cmdTextInsert += "" + mID + ","
-//            cmdTextInsert += "'" + mShort + "',"
             cmdTextInsert += "'" + mICDTop + "',"
-//            cmdTextInsert += "'" + mMorph + "',"
             cmdTextInsert += "'" + mStage + "',"
-//            cmdTextInsert += "'" + mTumor + "',"
             cmdTextInsert += "" + mIDTumor + ","
-//            cmdTextInsert += "'" + mNodus + "',"
             cmdTextInsert += "" + mIDNodus + ","
-//            cmdTextInsert += "'" + mMetastasis + "',"
             cmdTextInsert += "" + mIDMetastasis + ","
-//            cmdTextInsert += "'" + mAddition + "',"  // пока не используем
-            cmdTextInsert += "" + iif( Empty( mIDAddition ), 'NULL', mIDAddition ) + ","  // пока не используем
-            cmdTextInsert += "" + mClassif + ","
+//            cmdTextInsert += "" + iif( Empty( mIDAddition ), 'NULL', mIDAddition ) + ","  // пока не используем
+//            cmdTextInsert += "" + mClassif + ","
             cmdTextInsert += "" + mVersion + ");"
             If count == COMMIT_COUNT
               cmdTextInsert += textCommitTrans
