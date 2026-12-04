@@ -35,267 +35,7 @@ Function make_mzdrav( db, source )
 //  make_onko_stad( db, source )    // справочник TNM. Стадирование злокачественных опухолей
   Return Nil
 
-// 07.08.25
-function make_onko_stad( db, source )
-
-  Local cmdText
-  Local nfile, nameRef
-  Local mID, mShort, mICDTop, mMorph, mStage, mTumor, mIDTumor
-  Local mNodus, mIDNodus, mMetastasis, mIDMetastasis
-  Local mClassif, mVersion
-  Local mIDAddition, mAddition  // пока не используем
-  Local count := 0, cmdTextInsert := textBeginTrans
-  Local cAlias, connect_string
-
-  // 1) ID, Код, Целочисленное, обязательное поле, Обязательное;
-  // 2) ShortNameOfTopography, Краткое наименование топографии, Строковое, обязательное поле,
-  // Обязательное;
-  // 3) ICDOTopography, МКБ-О Топография, Строковое, соответствует уникальному идентификатору
-  // записи справочника «МКБ-О-3 Топография» (OID: 1.2.643.5.1.13.13.11.1487);
-  // 4) Morphology, Гистологическая группа, Строковое, обязательное поле, Обязательное;
-  // 5) Stage, Стадирование по TNM, Строковое, обязательное поле, Обязательное;
-  // 6) Tumor, Tumor, Строковое, обязательное поле, Обязательное;
-  // 7) ID_Tumor, Код Tumor, Целочисленное, соответствует уникальному идентификатору записи
-  // справочника «TNM. Описание категорий» (OID: 1.2.643.5.1.13.13.99.2.547);
-  // 8) Nodus, Nodus, Строковое, необязательное поле;
-  // 9) ID_Nodus, Код Nodus, Целочисленное, соответствует уникальному идентификатору записи
-  // справочника «TNM. Описание категорий» (OID: 1.2.643.5.1.13.13.99.2.547);
-  // 10) Metastasis, Metastasis, Строковое, обязательное поле, Обязательное;
-  // 11) ID_Metastasis, Код Metastasis, Целочисленное, соответствует уникальному идентификатору записи
-  // справочника «TNM. Описание категорий» (OID: 1.2.643.5.1.13.13.99.2.547);
-  // 12) Addition, Дополнительная информация, Строковое, необязательное поле;
-  // 13) ID_Addition, Код дополнительной информации, Целочисленное, соответствует уникальному
-  // идентификатору записи справочника «TNM. Описание категорий» (OID: 1.2.643.5.1.13.13.99.2.547);
-  // 14) Classification, Вид классификации, Целочисленное, обязательное поле
-  // Возможные виды классификации:
-  //  1 – клиническая,
-  //  2 – патологоанатомическая,
-  //  3 – клиническая и патологоанатомическая.;
-  // 15) Version, Версия TNM, Целочисленное, обязательное поле, Обязательное;
-
-  #if defined( __HBSCRIPT__HBSHELL ) 
-    rddRegister( 'SQLBASE' ) 
-    rddRegister( 'SQLMIX' ) 
-    hb_SDDODBC_Register() 
-  #endif 
-
-?'START 1 546'
-  // Логическое храним как целое 0 - false, 1 - true
-  cmdText := 'CREATE TABLE onko_stad( id INTEGER PRIMARY KEY NOT NULL, icdtop TEXT(10), stage TEXT(5), '
-  cmdText += 'id_tumor INTEGER, id_nodus INTEGER, id_metastas INTEGER, versionTNM INTEGER)'
-//  cmdText += 'id_addition INTEGER, classification INTEGER, versionTNM INTEGER)'
-
-  nameRef := 'onko123.xls'  // может меняться из-за версий
-  nameRef := '1.2.643.5.1.13.13.99.2.546.xls'  // может меняться из-за версий
-  nfile := source + nameRef
-  If ! hb_vfExists( nfile )
-    out_error( FILE_NOT_EXIST, nfile )
-    Return Nil
-  Else
-    out_utf8_to_str( nameRef + ' - TNM. Стадирование злокачественных опухолей', 'RU866' )
-  Endif
-
-  If sqlite3_exec( db, 'DROP TABLE IF EXISTS onko_stad' ) == SQLITE_OK
-    OutStd( 'DROP TABLE onko_stad - Ok' + hb_eol() )
-  Endif
-
-  If sqlite3_exec( db, cmdText ) == SQLITE_OK
-    OutStd( 'CREATE TABLE onko_stad - Ok' + hb_eol() )
-  Else
-    OutStd( 'CREATE TABLE onko_stad - False' + hb_eol() )
-    Return Nil
-  Endif
-?'START 2 546'
-  cAlias := 'XLS_ONKO'
-  rddSetDefault( 'SQLMIX' ) 
-  connect_string := 'Driver={Microsoft Excel Driver (*.xls)};DriverId=790;Dbq=' + nfile + ';'
-//  ? 'Connect:', rddInfo( RDDI_CONNECT, { 'ODBC', 'Driver={Microsoft Excel Driver (*.xls)};DriverId=790;Dbq=onko123.xls;' })
-  ? 'Connect:', rddInfo( RDDI_CONNECT, { 'ODBC', connect_string })
-  ? 'Use:', dbUseArea( .T., , 'select * from [111$] ', cAlias )   //'XL_PCEL') 
-  ? 'Alias:', Alias() 
-
-  ( cAlias )->( dbGoto( 3 ) )
-  DO WHILE ! ( cAlias )->( Eof() )
-//?( cAlias )->( Recno() )
-    mID := str( ( cAlias )->( fieldget( 1 ) ) )
-    mShort := ( ( cAlias )->( fieldget( 2 ) ) )
-    mICDTOP := ( ( cAlias )->( fieldget( 3 ) ) )
-    mMorph := ( ( cAlias )->( fieldget( 4 ) ) )
-    mStage := ( ( cAlias )->( fieldget( 5 ) ) )
-    mTumor := ( ( cAlias )->( fieldget( 6 ) ) )
-    mIDTumor := ( ( cAlias )->( fieldget( 7 ) ) )
-    if ValType( mIDTumor ) == 'N'
-      mIDTumor := str( mIDTumor )
-    endif
-
-    mNodus := ( ( cAlias )->( fieldget( 8 ) ) )
-    mIDNodus := ( ( cAlias )->( fieldget( 9 ) ) )
-    if Empty( mIDNodus )
-      mIDNodus := '0'
-    endif
-    if ValType( mIDNodus ) == 'N'
-      mIDNodus := str( mIDNodus )
-    endif
-    mMetastasis := ( ( cAlias )->( fieldget( 10 ) ) )
-    mIDMetastasis := ( ( cAlias )->( fieldget( 11 ) ) )
-    if ValType( mIDMetastasis ) == 'N'
-      mIDMetastasis := str( mIDMetastasis )
-    endif
-    mAddition := ( ( cAlias )->( fieldget( 12 ) ) )
-    mIDAddition := ( ( cAlias )->( fieldget( 13 ) ) )
-    mClassif := ( ( cAlias )->( fieldget( 14 ) ) )
-    mVersion := ( ( cAlias )->( fieldget( 15 ) ) )
-    if ValType( mVersion ) == 'N'
-      mVersion := str( mVersion )
-    endif
-
-    count++
-    cmdTextInsert := cmdTextInsert + "INSERT INTO onko_stad( id, icdtop, stage, "
-    cmdTextInsert += "id_tumor, id_nodus, id_metastas, versionTNM ) VALUES( "
-    cmdTextInsert += "" + mID + ","
-    cmdTextInsert += "'" + mICDTop + "',"
-    cmdTextInsert += "'" + mStage + "',"
-    cmdTextInsert += "" + mIDTumor + ","
-    cmdTextInsert += "" + mIDNodus + ","
-    cmdTextInsert += "" + mIDMetastasis + "," //");"
-    cmdTextInsert += "" + mVersion + ");"
-    If count == COMMIT_COUNT
-      cmdTextInsert += textCommitTrans
-      sqlite3_exec( db, cmdTextInsert )
-      count := 0
-      cmdTextInsert := textBeginTrans
-    Endif
-    ( cAlias )->( dbSkip() )
-  enddo
-
-  If count > 0
-    cmdTextInsert += textCommitTrans
-    sqlite3_exec( db, cmdTextInsert )
-  Endif
-  out_obrabotka_eol()
-  return nil
-
-// 17.07.28
-function make_onko_stad_2( db, source )
-
-  Local cmdText
-  Local nfile, nameRef
-  Local mID, mShort, mICDTop, mMorph, mStage, mTumor, mIDTumor
-  Local mNodus, mIDNodus, mMetastasis, mIDMetastasis
-  Local mClassif, mVersion
-  Local mIDAddition, mAddition  // пока не используем
-  Local count := 0, cmdTextInsert := textBeginTrans
-  Local mArr, cAlias, tStr, ic
-
-  // 1) ID, Код, Целочисленное, обязательное поле, Обязательное;
-  // 2) ShortNameOfTopography, Краткое наименование топографии, Строковое, обязательное поле,
-  // Обязательное;
-  // 3) ICDOTopography, МКБ-О Топография, Строковое, соответствует уникальному идентификатору
-  // записи справочника «МКБ-О-3 Топография» (OID: 1.2.643.5.1.13.13.11.1487);
-  // 4) Morphology, Гистологическая группа, Строковое, обязательное поле, Обязательное;
-  // 5) Stage, Стадирование по TNM, Строковое, обязательное поле, Обязательное;
-  // 6) Tumor, Tumor, Строковое, обязательное поле, Обязательное;
-  // 7) ID_Tumor, Код Tumor, Целочисленное, соответствует уникальному идентификатору записи
-  // справочника «TNM. Описание категорий» (OID: 1.2.643.5.1.13.13.99.2.547);
-  // 8) Nodus, Nodus, Строковое, необязательное поле;
-  // 9) ID_Nodus, Код Nodus, Целочисленное, соответствует уникальному идентификатору записи
-  // справочника «TNM. Описание категорий» (OID: 1.2.643.5.1.13.13.99.2.547);
-  // 10) Metastasis, Metastasis, Строковое, обязательное поле, Обязательное;
-  // 11) ID_Metastasis, Код Metastasis, Целочисленное, соответствует уникальному идентификатору записи
-  // справочника «TNM. Описание категорий» (OID: 1.2.643.5.1.13.13.99.2.547);
-  // 12) Addition, Дополнительная информация, Строковое, необязательное поле;
-  // 13) ID_Addition, Код дополнительной информации, Целочисленное, соответствует уникальному
-  // идентификатору записи справочника «TNM. Описание категорий» (OID: 1.2.643.5.1.13.13.99.2.547);
-  // 14) Classification, Вид классификации, Целочисленное, обязательное поле
-  // Возможные виды классификации:
-  //  1 – клиническая,
-  //  2 – патологоанатомическая,
-  //  3 – клиническая и патологоанатомическая.;
-  // 15) Version, Версия TNM, Целочисленное, обязательное поле, Обязательное;
-
-  // Логическое храним как целое 0 - false, 1 - true
-  cmdText := 'CREATE TABLE onko_stad( id INTEGER PRIMARY KEY NOT NULL, icdtop TEXT(10), stage TEXT(5), '
-  cmdText += 'id_tumor INTEGER, id_nodus INTEGER, id_metastas INTEGER)'
-//  cmdText += 'id_addition INTEGER, classification INTEGER, versionTNM INTEGER)'
-
-//  nameRef := '1.2.643.5.1.13.13.99.2.546.csv'  // может меняться из-за версий
-  nameRef := '123.csv'  // может меняться из-за версий
-  nfile := source + nameRef
-  If ! hb_vfExists( nfile )
-    out_error( FILE_NOT_EXIST, nfile )
-    Return Nil
-  Else
-    out_utf8_to_str( nameRef + ' - TNM. Стадирование злокачественных опухолей', 'RU866' )
-  Endif
-
-  If sqlite3_exec( db, 'DROP TABLE IF EXISTS onko_stad' ) == SQLITE_OK
-    OutStd( 'DROP TABLE onko_stad - Ok' + hb_eol() )
-  Endif
-
-  If sqlite3_exec( db, cmdText ) == SQLITE_OK
-    OutStd( 'CREATE TABLE onko_stad - Ok' + hb_eol() )
-  Else
-    OutStd( 'CREATE TABLE onko_stad - False' + hb_eol() )
-    Return Nil
-  Endif
-
-//  ic := 0
-  cAlias := 'CSV'
-  dbUseArea( .t., 'FCOMMA', nfile, cAlias, .f., .f. )
-  ( cAlias )->( dbGoto( 2 ) )
-//  ( cAlias )->( dbGoto( 6502 ) )
-  DO WHILE ! ( cAlias )->( Eof() )
-    tStr := ( cAlias )->( FIELD->LINE )
-    tStr := hb_strReplace( tStr, '"', '' )
-
-    mArr := split( tStr, ';' )
-    mID := alltrim( mArr[ 1 ] )
-    mShort := alltrim( mArr[ 2 ] )
-    mICDTOP := alltrim( mArr[ 3 ] )
-    mMorph := alltrim( mArr[ 4 ] )
-    mStage := alltrim( mArr[ 5 ] )
-    mTumor := alltrim( mArr[ 6 ] )
-    mIDTumor := alltrim( mArr[ 7 ] )
-    mNodus := alltrim( mArr[ 8 ] )
-    mIDNodus := alltrim( mArr[ 9 ] )
-    mMetastasis := alltrim( mArr[ 10 ] )
-    mIDMetastasis := alltrim( mArr[ 11 ] )
-    mAddition := alltrim( mArr[ 12 ] )
-    mIDAddition := alltrim( mArr[ 13 ] )
-    mClassif := alltrim( mArr[ 14 ] )
-    mVersion := alltrim( mArr[ 15 ] )
-
-    count++
-    cmdTextInsert := cmdTextInsert + "INSERT INTO onko_stad( id, icdtop, stage, "
-    cmdTextInsert += "id_tumor, id_nodus, id_metastas ) VALUES( "
-    cmdTextInsert += "" + mID + ","
-    cmdTextInsert += "'" + mICDTop + "',"
-    cmdTextInsert += "'" + mStage + "',"
-    cmdTextInsert += "" + mIDTumor + ","
-    cmdTextInsert += "" + mIDNodus + ","
-    cmdTextInsert += "" + mIDMetastasis + ");"
-    If count == COMMIT_COUNT
-      cmdTextInsert += textCommitTrans
-      if ( ic := sqlite3_exec( db, cmdTextInsert ) ) != SQLITE_OK
-        ? sqlite3_errstr( ic )
-//altd()
-      endif
-      count := 0
-      cmdTextInsert := textBeginTrans
-    Endif
-    ( cAlias )->( dbSkip() )
-//    mArr := nil
-  enddo
-
-  If count > 0
-    cmdTextInsert += textCommitTrans
-    sqlite3_exec( db, cmdTextInsert )
-  Endif
-inkey(0)
-  out_obrabotka_eol()
-  return nil
-
-// 03.12.26
+// 04.12.26
 function make_M004( db, source )
 
   Local cmdText
@@ -350,10 +90,6 @@ function make_M004( db, source )
 
   If sqlite3_exec( db, 'DROP TABLE IF EXISTS m004' ) == SQLITE_OK
     OutStd( 'DROP TABLE m004 - Ok' + hb_eol() )
-  Endif
-
-  If sqlite3_exec( db, 'DROP TABLE IF EXISTS onko_stad' ) == SQLITE_OK
-    OutStd( 'DROP TABLE onko_stad - Ok' + hb_eol() )
   Endif
 
   If sqlite3_exec( db, cmdText ) == SQLITE_OK
@@ -426,7 +162,7 @@ function make_M004( db, source )
   out_obrabotka_eol()
   return nil
 
-// 03.12.26
+// 04.12.26
 function make_M002( db, source )
 
   Local cmdText
@@ -453,10 +189,6 @@ function make_M002( db, source )
     out_utf8_to_str( nameRef + ' - Соответствие кодов МКБ-10 и кодов МКБ-О Топография для классификации TNM (M002)', 'RU866' )
   Endif
 
-  If sqlite3_exec( db, 'DROP TABLE IF EXISTS mkb_mkbo' ) == SQLITE_OK
-    OutStd( 'DROP TABLE mkb_mkbo - Ok' + hb_eol() )
-  Endif
-
   If sqlite3_exec( db, 'DROP TABLE IF EXISTS m002' ) == SQLITE_OK
     OutStd( 'DROP TABLE m002 - Ok' + hb_eol() )
   Endif
@@ -474,18 +206,18 @@ function make_M002( db, source )
     Return Nil
   Else
     out_obrabotka( nfile )
-     k := Len( oXmlDoc:aItems[ 1 ]:aItems )
-     For j := 1 To k
-       oXmlNode := oXmlDoc:aItems[ 1 ]:aItems[ j ]
-       If "ENTRIES" == Upper( oXmlNode:title )
-         k1 := Len( oXmlNode:aItems )
-         For j1 := 1 To k1
-           oNode1 := oXmlNode:aItems[ j1 ]
-           If "ENTRY" == Upper( oNode1:title )
-              mICD10 := mo_read_xml_stroke( oNode1, 'ICD10', , , 'utf8' )
-              mICD10T := mo_read_xml_stroke( oNode1, 'ICDOTopography', , , 'utf8' )
-              mTNM7 := iif( lower( mo_read_xml_stroke( oNode1, 'TNM_7', , , 'utf8' ) ) == 'true', '1', '0' )
-              mTNM8 := iif( lower( mo_read_xml_stroke( oNode1, 'TNM_8', , , 'utf8' ) ) == 'true', '1', '0' )
+    k := Len( oXmlDoc:aItems[ 1 ]:aItems )
+    For j := 1 To k
+      oXmlNode := oXmlDoc:aItems[ 1 ]:aItems[ j ]
+      If "ENTRIES" == Upper( oXmlNode:title )
+        k1 := Len( oXmlNode:aItems )
+        For j1 := 1 To k1
+          oNode1 := oXmlNode:aItems[ j1 ]
+          If "ENTRY" == Upper( oNode1:title )
+            mICD10 := mo_read_xml_stroke( oNode1, 'ICD10', , , 'utf8' )
+            mICD10T := mo_read_xml_stroke( oNode1, 'ICDOTopography', , , 'utf8' )
+            mTNM7 := iif( lower( mo_read_xml_stroke( oNode1, 'TNM_7', , , 'utf8' ) ) == 'true', '1', '0' )
+            mTNM8 := iif( lower( mo_read_xml_stroke( oNode1, 'TNM_8', , , 'utf8' ) ) == 'true', '1', '0' )
 
             count++
             cmdTextInsert := cmdTextInsert + "INSERT INTO m002( icd10, icd10top, tnm_7, tnm_8 ) VALUES("
@@ -499,16 +231,17 @@ function make_M002( db, source )
               count := 0
               cmdTextInsert := textBeginTrans
             Endif
-           Endif
-         Next j1
-       Endif
-     Next j
+          Endif
+        Next j1
+      Endif
+    Next j
     If count > 0
       cmdTextInsert += textCommitTrans
       sqlite3_exec( db, cmdTextInsert )
     Endif
   Endif
   out_obrabotka_eol()
+
   Return Nil
 
 // 08.01.25
@@ -567,7 +300,7 @@ function make_mzrf798( db, source )
             k2 := Len( oNode1:aItems )
             for j2 := 1 to k2
               oNode2 := oNode1:aItems[ j2 ]
-              If "DATA" == Upper( oNode2:title )
+              If 'DATA' == Upper( oNode2:title )
                 mID := mo_read_xml_stroke( oNode2, 'ID', , , 'utf8' )
                 mComment := mo_read_xml_stroke( oNode2, 'Comment', , , 'utf8' )
                 mNameEng := mo_read_xml_stroke( oNode2, 'ReleaseCharacteristic_Engl', , , 'utf8' )
@@ -668,7 +401,7 @@ Function make_implant( db, source )
     k := Len( oXmlDoc:aItems[ 1 ]:aItems )
     For j := 1 To k
       oXmlNode := oXmlDoc:aItems[ 1 ]:aItems[ j ]
-      If "ENTRIES" == Upper( oXmlNode:title )
+      If 'ENTRIES' == Upper( oXmlNode:title )
         k1 := Len( oXmlNode:aItems )
         For j1 := 1 To k1
           oNode1 := oXmlNode:aItems[ j1 ]
@@ -1181,3 +914,264 @@ Function make_M003( db, source )
   Endif
   out_obrabotka_eol()
   Return Nil
+
+/*
+// 07.08.25
+function make_onko_stad( db, source )
+
+  Local cmdText
+  Local nfile, nameRef
+  Local mID, mShort, mICDTop, mMorph, mStage, mTumor, mIDTumor
+  Local mNodus, mIDNodus, mMetastasis, mIDMetastasis
+  Local mClassif, mVersion
+  Local mIDAddition, mAddition  // пока не используем
+  Local count := 0, cmdTextInsert := textBeginTrans
+  Local cAlias, connect_string
+
+  // 1) ID, Код, Целочисленное, обязательное поле, Обязательное;
+  // 2) ShortNameOfTopography, Краткое наименование топографии, Строковое, обязательное поле,
+  // Обязательное;
+  // 3) ICDOTopography, МКБ-О Топография, Строковое, соответствует уникальному идентификатору
+  // записи справочника «МКБ-О-3 Топография» (OID: 1.2.643.5.1.13.13.11.1487);
+  // 4) Morphology, Гистологическая группа, Строковое, обязательное поле, Обязательное;
+  // 5) Stage, Стадирование по TNM, Строковое, обязательное поле, Обязательное;
+  // 6) Tumor, Tumor, Строковое, обязательное поле, Обязательное;
+  // 7) ID_Tumor, Код Tumor, Целочисленное, соответствует уникальному идентификатору записи
+  // справочника «TNM. Описание категорий» (OID: 1.2.643.5.1.13.13.99.2.547);
+  // 8) Nodus, Nodus, Строковое, необязательное поле;
+  // 9) ID_Nodus, Код Nodus, Целочисленное, соответствует уникальному идентификатору записи
+  // справочника «TNM. Описание категорий» (OID: 1.2.643.5.1.13.13.99.2.547);
+  // 10) Metastasis, Metastasis, Строковое, обязательное поле, Обязательное;
+  // 11) ID_Metastasis, Код Metastasis, Целочисленное, соответствует уникальному идентификатору записи
+  // справочника «TNM. Описание категорий» (OID: 1.2.643.5.1.13.13.99.2.547);
+  // 12) Addition, Дополнительная информация, Строковое, необязательное поле;
+  // 13) ID_Addition, Код дополнительной информации, Целочисленное, соответствует уникальному
+  // идентификатору записи справочника «TNM. Описание категорий» (OID: 1.2.643.5.1.13.13.99.2.547);
+  // 14) Classification, Вид классификации, Целочисленное, обязательное поле
+  // Возможные виды классификации:
+  //  1 – клиническая,
+  //  2 – патологоанатомическая,
+  //  3 – клиническая и патологоанатомическая.;
+  // 15) Version, Версия TNM, Целочисленное, обязательное поле, Обязательное;
+
+  #if defined( __HBSCRIPT__HBSHELL ) 
+    rddRegister( 'SQLBASE' ) 
+    rddRegister( 'SQLMIX' ) 
+    hb_SDDODBC_Register() 
+  #endif 
+
+?'START 1 546'
+  // Логическое храним как целое 0 - false, 1 - true
+  cmdText := 'CREATE TABLE onko_stad( id INTEGER PRIMARY KEY NOT NULL, icdtop TEXT(10), stage TEXT(5), '
+  cmdText += 'id_tumor INTEGER, id_nodus INTEGER, id_metastas INTEGER, versionTNM INTEGER)'
+//  cmdText += 'id_addition INTEGER, classification INTEGER, versionTNM INTEGER)'
+
+  nameRef := 'onko123.xls'  // может меняться из-за версий
+  nameRef := '1.2.643.5.1.13.13.99.2.546.xls'  // может меняться из-за версий
+  nfile := source + nameRef
+  If ! hb_vfExists( nfile )
+    out_error( FILE_NOT_EXIST, nfile )
+    Return Nil
+  Else
+    out_utf8_to_str( nameRef + ' - TNM. Стадирование злокачественных опухолей', 'RU866' )
+  Endif
+
+  If sqlite3_exec( db, 'DROP TABLE IF EXISTS onko_stad' ) == SQLITE_OK
+    OutStd( 'DROP TABLE onko_stad - Ok' + hb_eol() )
+  Endif
+
+  If sqlite3_exec( db, cmdText ) == SQLITE_OK
+    OutStd( 'CREATE TABLE onko_stad - Ok' + hb_eol() )
+  Else
+    OutStd( 'CREATE TABLE onko_stad - False' + hb_eol() )
+    Return Nil
+  Endif
+?'START 2 546'
+  cAlias := 'XLS_ONKO'
+  rddSetDefault( 'SQLMIX' ) 
+  connect_string := 'Driver={Microsoft Excel Driver (*.xls)};DriverId=790;Dbq=' + nfile + ';'
+//  ? 'Connect:', rddInfo( RDDI_CONNECT, { 'ODBC', 'Driver={Microsoft Excel Driver (*.xls)};DriverId=790;Dbq=onko123.xls;' })
+  ? 'Connect:', rddInfo( RDDI_CONNECT, { 'ODBC', connect_string })
+  ? 'Use:', dbUseArea( .T., , 'select * from [111$] ', cAlias )   //'XL_PCEL') 
+  ? 'Alias:', Alias() 
+
+  ( cAlias )->( dbGoto( 3 ) )
+  DO WHILE ! ( cAlias )->( Eof() )
+//?( cAlias )->( Recno() )
+    mID := str( ( cAlias )->( fieldget( 1 ) ) )
+    mShort := ( ( cAlias )->( fieldget( 2 ) ) )
+    mICDTOP := ( ( cAlias )->( fieldget( 3 ) ) )
+    mMorph := ( ( cAlias )->( fieldget( 4 ) ) )
+    mStage := ( ( cAlias )->( fieldget( 5 ) ) )
+    mTumor := ( ( cAlias )->( fieldget( 6 ) ) )
+    mIDTumor := ( ( cAlias )->( fieldget( 7 ) ) )
+    if ValType( mIDTumor ) == 'N'
+      mIDTumor := str( mIDTumor )
+    endif
+
+    mNodus := ( ( cAlias )->( fieldget( 8 ) ) )
+    mIDNodus := ( ( cAlias )->( fieldget( 9 ) ) )
+    if Empty( mIDNodus )
+      mIDNodus := '0'
+    endif
+    if ValType( mIDNodus ) == 'N'
+      mIDNodus := str( mIDNodus )
+    endif
+    mMetastasis := ( ( cAlias )->( fieldget( 10 ) ) )
+    mIDMetastasis := ( ( cAlias )->( fieldget( 11 ) ) )
+    if ValType( mIDMetastasis ) == 'N'
+      mIDMetastasis := str( mIDMetastasis )
+    endif
+    mAddition := ( ( cAlias )->( fieldget( 12 ) ) )
+    mIDAddition := ( ( cAlias )->( fieldget( 13 ) ) )
+    mClassif := ( ( cAlias )->( fieldget( 14 ) ) )
+    mVersion := ( ( cAlias )->( fieldget( 15 ) ) )
+    if ValType( mVersion ) == 'N'
+      mVersion := str( mVersion )
+    endif
+
+    count++
+    cmdTextInsert := cmdTextInsert + "INSERT INTO onko_stad( id, icdtop, stage, "
+    cmdTextInsert += "id_tumor, id_nodus, id_metastas, versionTNM ) VALUES( "
+    cmdTextInsert += "" + mID + ","
+    cmdTextInsert += "'" + mICDTop + "',"
+    cmdTextInsert += "'" + mStage + "',"
+    cmdTextInsert += "" + mIDTumor + ","
+    cmdTextInsert += "" + mIDNodus + ","
+    cmdTextInsert += "" + mIDMetastasis + "," //");"
+    cmdTextInsert += "" + mVersion + ");"
+    If count == COMMIT_COUNT
+      cmdTextInsert += textCommitTrans
+      sqlite3_exec( db, cmdTextInsert )
+      count := 0
+      cmdTextInsert := textBeginTrans
+    Endif
+    ( cAlias )->( dbSkip() )
+  enddo
+
+  If count > 0
+    cmdTextInsert += textCommitTrans
+    sqlite3_exec( db, cmdTextInsert )
+  Endif
+  out_obrabotka_eol()
+  return nil
+*/
+/*
+// 17.07.28
+function make_onko_stad_2( db, source )
+
+  Local cmdText
+  Local nfile, nameRef
+  Local mID, mShort, mICDTop, mMorph, mStage, mTumor, mIDTumor
+  Local mNodus, mIDNodus, mMetastasis, mIDMetastasis
+  Local mClassif, mVersion
+  Local mIDAddition, mAddition  // пока не используем
+  Local count := 0, cmdTextInsert := textBeginTrans
+  Local mArr, cAlias, tStr, ic
+
+  // 1) ID, Код, Целочисленное, обязательное поле, Обязательное;
+  // 2) ShortNameOfTopography, Краткое наименование топографии, Строковое, обязательное поле,
+  // Обязательное;
+  // 3) ICDOTopography, МКБ-О Топография, Строковое, соответствует уникальному идентификатору
+  // записи справочника «МКБ-О-3 Топография» (OID: 1.2.643.5.1.13.13.11.1487);
+  // 4) Morphology, Гистологическая группа, Строковое, обязательное поле, Обязательное;
+  // 5) Stage, Стадирование по TNM, Строковое, обязательное поле, Обязательное;
+  // 6) Tumor, Tumor, Строковое, обязательное поле, Обязательное;
+  // 7) ID_Tumor, Код Tumor, Целочисленное, соответствует уникальному идентификатору записи
+  // справочника «TNM. Описание категорий» (OID: 1.2.643.5.1.13.13.99.2.547);
+  // 8) Nodus, Nodus, Строковое, необязательное поле;
+  // 9) ID_Nodus, Код Nodus, Целочисленное, соответствует уникальному идентификатору записи
+  // справочника «TNM. Описание категорий» (OID: 1.2.643.5.1.13.13.99.2.547);
+  // 10) Metastasis, Metastasis, Строковое, обязательное поле, Обязательное;
+  // 11) ID_Metastasis, Код Metastasis, Целочисленное, соответствует уникальному идентификатору записи
+  // справочника «TNM. Описание категорий» (OID: 1.2.643.5.1.13.13.99.2.547);
+  // 12) Addition, Дополнительная информация, Строковое, необязательное поле;
+  // 13) ID_Addition, Код дополнительной информации, Целочисленное, соответствует уникальному
+  // идентификатору записи справочника «TNM. Описание категорий» (OID: 1.2.643.5.1.13.13.99.2.547);
+  // 14) Classification, Вид классификации, Целочисленное, обязательное поле
+  // Возможные виды классификации:
+  //  1 – клиническая,
+  //  2 – патологоанатомическая,
+  //  3 – клиническая и патологоанатомическая.;
+  // 15) Version, Версия TNM, Целочисленное, обязательное поле, Обязательное;
+
+  // Логическое храним как целое 0 - false, 1 - true
+  cmdText := 'CREATE TABLE onko_stad( id INTEGER PRIMARY KEY NOT NULL, icdtop TEXT(10), stage TEXT(5), '
+  cmdText += 'id_tumor INTEGER, id_nodus INTEGER, id_metastas INTEGER)'
+//  cmdText += 'id_addition INTEGER, classification INTEGER, versionTNM INTEGER)'
+
+//  nameRef := '1.2.643.5.1.13.13.99.2.546.csv'  // может меняться из-за версий
+  nameRef := '123.csv'  // может меняться из-за версий
+  nfile := source + nameRef
+  If ! hb_vfExists( nfile )
+    out_error( FILE_NOT_EXIST, nfile )
+    Return Nil
+  Else
+    out_utf8_to_str( nameRef + ' - TNM. Стадирование злокачественных опухолей', 'RU866' )
+  Endif
+
+  If sqlite3_exec( db, 'DROP TABLE IF EXISTS onko_stad' ) == SQLITE_OK
+    OutStd( 'DROP TABLE onko_stad - Ok' + hb_eol() )
+  Endif
+
+  If sqlite3_exec( db, cmdText ) == SQLITE_OK
+    OutStd( 'CREATE TABLE onko_stad - Ok' + hb_eol() )
+  Else
+    OutStd( 'CREATE TABLE onko_stad - False' + hb_eol() )
+    Return Nil
+  Endif
+
+//  ic := 0
+  cAlias := 'CSV'
+  dbUseArea( .t., 'FCOMMA', nfile, cAlias, .f., .f. )
+  ( cAlias )->( dbGoto( 2 ) )
+//  ( cAlias )->( dbGoto( 6502 ) )
+  DO WHILE ! ( cAlias )->( Eof() )
+    tStr := ( cAlias )->( FIELD->LINE )
+    tStr := hb_strReplace( tStr, '"', '' )
+
+    mArr := split( tStr, ';' )
+    mID := alltrim( mArr[ 1 ] )
+    mShort := alltrim( mArr[ 2 ] )
+    mICDTOP := alltrim( mArr[ 3 ] )
+    mMorph := alltrim( mArr[ 4 ] )
+    mStage := alltrim( mArr[ 5 ] )
+    mTumor := alltrim( mArr[ 6 ] )
+    mIDTumor := alltrim( mArr[ 7 ] )
+    mNodus := alltrim( mArr[ 8 ] )
+    mIDNodus := alltrim( mArr[ 9 ] )
+    mMetastasis := alltrim( mArr[ 10 ] )
+    mIDMetastasis := alltrim( mArr[ 11 ] )
+    mAddition := alltrim( mArr[ 12 ] )
+    mIDAddition := alltrim( mArr[ 13 ] )
+    mClassif := alltrim( mArr[ 14 ] )
+    mVersion := alltrim( mArr[ 15 ] )
+
+    count++
+    cmdTextInsert := cmdTextInsert + "INSERT INTO onko_stad( id, icdtop, stage, "
+    cmdTextInsert += "id_tumor, id_nodus, id_metastas ) VALUES( "
+    cmdTextInsert += "" + mID + ","
+    cmdTextInsert += "'" + mICDTop + "',"
+    cmdTextInsert += "'" + mStage + "',"
+    cmdTextInsert += "" + mIDTumor + ","
+    cmdTextInsert += "" + mIDNodus + ","
+    cmdTextInsert += "" + mIDMetastasis + ");"
+    If count == COMMIT_COUNT
+      cmdTextInsert += textCommitTrans
+      if ( ic := sqlite3_exec( db, cmdTextInsert ) ) != SQLITE_OK
+        ? sqlite3_errstr( ic )
+      endif
+      count := 0
+      cmdTextInsert := textBeginTrans
+    Endif
+    ( cAlias )->( dbSkip() )
+//    mArr := nil
+  enddo
+
+  If count > 0
+    cmdTextInsert += textCommitTrans
+    sqlite3_exec( db, cmdTextInsert )
+  Endif
+  out_obrabotka_eol()
+  return nil
+*/
