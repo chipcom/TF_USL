@@ -61,7 +61,7 @@ external errorsys
 function prefixFileName()
   return '_mo' + substr( CURENT_YEAR, 4, 1 )
 
-// 25.11.26
+// 14.12.26
 proc main( ... )
 
   Local _mo_usl := { ;
@@ -111,6 +111,7 @@ proc main( ... )
   local lExists
   local os_sep := hb_osPathSeparator()
   local t1, t2
+  local ar
 
 
   Public sys_date := date() // ctod('31/12/2021') //date()
@@ -242,19 +243,19 @@ proc main( ... )
   close databases
 
   // добавим наименования КСГ за 2022 год
-  use (destination + nameFileUsl) new alias LUSL
-  index on shifr to tmp_lusl
+  use ( destination + nameFileUsl ) new alias LUSL
+  index on FIELD->shifr to tmp_lusl
 
   use ( destination + 't006_u' ) new alias T006
   index on fsort_usl( FIELD->shifr ) to tmp6
-  go top
-  do while ! eof()
+  t006->( dbGoTop() )   //  go top
+  do while ! t006->( eof() )
     ar := get_field()
     select LUSL
-    find ( t006->shifr )
-    if found()
+    lusl->( dbSeek( t006->shifr ) )      //  find ( t006->shifr )
+    if lusl->( found() )
     endif
-    append blank
+    lusl->( dbAppend() )      //  append blank
     aeval( ar, { | x, i | fieldput( i, x ) } )
     //
     // РАЗОБРАТЬ
@@ -267,22 +268,27 @@ proc main( ... )
         lusl->unit_code := 142
         lusl->units := '142' // случай госпитализации при реабилитации
       endif
-    elseif alltrim( t006->shifr ) == 'ds18.002' // лек.терапия у пациентов на диализе
-      lusl->idsp := lusl->idsps := '33' // КСГ в дневном стационаре ????
-      lusl->unit_code := 259
-      lusl->units := '259' // случай диализа
-    else
+//    elseif alltrim( t006->shifr ) == 'ds18.002' // лек.терапия у пациентов на диализе
+//      lusl->idsp := lusl->idsps := '33' // КСГ в дневном стационаре ????
+//      lusl->unit_code := 259
+//      lusl->units := '259' // случай диализа
+    elseif left( t006->shifr, 2 ) == 'ds'
       lusl->idsp := lusl->idsps := '33' // КСГ в дневном стационаре
       lusl->unit_code := 143
       lusl->units := '143' // случай лечения
       if left( t006->shifr, 5 ) == 'ds37.'
         // реабилитация в дневном стационаре
       endif
+//      if alltrim( t006->shifr ) == 'ds18.002' // лек.терапия у пациентов на диализе
+//        lusl->idsp := lusl->idsps := '33' // КСГ в дневном стационаре ????
+//        lusl->unit_code := 259
+//        lusl->units := '259' // случай диализа
+//      endif
     endif
     select T006
-    skip
+    t006->( dbSkip() )      //  skip
   enddo
-  close databases
+  dbCloseAll()
   //
   work_uslc(source, destination)
   //
