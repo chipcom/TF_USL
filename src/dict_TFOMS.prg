@@ -1300,8 +1300,8 @@ Function work_SprMU( source, destination )
   dbCloseAll()
   return .t.
 
-// 10.06.25
-Function work_SprDS( source, destination )
+// 14.12.26
+Function work_SprDS( source, destination, mdate )
 
   Local fl := .f.
   local nameFileUslF := prefixFileName() + 'uslf'
@@ -1346,7 +1346,8 @@ Function work_SprDS( source, destination )
                   if 'UET_A' == oNode2:title
                     bd := xml2date( mo_read_xml_stroke( oNode2, 'DA_B', ) )
                     ed := xml2date( mo_read_xml_stroke( oNode2, 'DA_E', ) )
-                    if between_date( bd, ed, sys_date )
+//                    if between_date( bd, ed, sys_date )
+                    if between_date( bd, ed, mdate )
                       mUETV := val( mo_read_xml_stroke( oNode2, 'VAL_UETA', ) )
                       fl := .t.
                       exit
@@ -1360,7 +1361,8 @@ Function work_SprDS( source, destination )
                   if 'UET_C' == oNode2:title
                     bd := xml2date( mo_read_xml_stroke( oNode2, 'DC_B', ) )
                     ed := xml2date( mo_read_xml_stroke( oNode2, 'DC_E', ) )
-                    if between_date( bd, ed, sys_date )
+//                    if between_date( bd, ed, sys_date )
+                    if between_date( bd, ed, mdate )
                       mUETD := val( mo_read_xml_stroke( oNode2, 'VAL_UETC', ) )
                       fl := .t.
                       exit
