@@ -1110,7 +1110,7 @@ Function work_t006_old(source, destination)
 */
 
 // 09.06.25
-Function work_SprMU( source, destination )
+Function work_SprMU( source, destination, mdate )
   
   local nameFileUnit := prefixFileName() + 'unit'
   local nameFileUsl := prefixFileName() + 'usl'
@@ -1256,7 +1256,7 @@ Function work_SprMU( source, destination )
             for i := 1 to len( arr_u )
               select UN
               find ( str( arr_u[ i ], 3 ) )
-              if found() .and. ( empty( un->dateend ) .or. year( un->dateend ) >= sys_year )
+              if found() .and. ( empty( un->dateend ) .or. year( un->dateend ) >= mdate )
                 lusl->unit_code := arr_u[ i ]
                 exit
               endif

@@ -111,11 +111,11 @@ proc main( ... )
   local lExists
   local os_sep := hb_osPathSeparator()
   local t1, t2
-  local ar, j, lit
+  local ar, j, lit, aup
 
 
   Public sys_date := date()
-  Public sys_year := year( date() )
+//  Public sys_year := year( date() )
 
   t1 := seconds()
 
@@ -197,7 +197,7 @@ proc main( ... )
   lFlag := work_Prices( source, destination )
   lFlag := work_mo_uslf( source, destination )
   lFlag := work_SprUnit( source, destination )
-  lFlag := work_SprMU( source, destination )
+  lFlag := work_SprMU( source, destination, year( date() ) )
   lFlag := work_SprDS( source, destination, sys_date )
   lFlag := work_t006( source, destination )
   close databases
