@@ -20,7 +20,7 @@ REQUEST HB_CODEPAGE_RU1251
 Static textBeginTrans := 'BEGIN TRANSACTION;'
 Static textCommitTrans := 'COMMIT;'
 
-// 03.12.26
+// 16.12.26
 Function make_mzdrav( db, source )
 
 //  make_uslugi_mz(db, source) // не используем (для будующего)

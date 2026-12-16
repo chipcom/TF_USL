@@ -135,6 +135,7 @@ Procedure Main( ... )
   make_v0xx( db, source )
   make_other(db, source, destination )
   make_mzdrav(db, source)
+  make_VMP( db, source )
 
 // if lAll // конвертировать все файлы
 //  make_mzdrav(db, source)
