@@ -1,3 +1,4 @@
+#include 'hbsqlit3.ch'
 #include 'hbgtinfo.ch'
 #include 'hbgtwvg.ch'
 #include 'directry.ch'
@@ -126,7 +127,7 @@ Procedure Main( ... )
 
   sqlite3_exec( db, 'PRAGMA auto_vacuum=0' )
   sqlite3_exec( db, 'PRAGMA page_size=4096' )
-
+/*
   make_O0xx(db, source)
 //  make_okato( db, source )  
   make_F0xx( db, source, destination )
@@ -134,8 +135,9 @@ Procedure Main( ... )
   make_Q0xx(db, source)
   make_v0xx( db, source )
   make_other(db, source, destination )
+*/
   make_mzdrav(db, source)
-  make_VMP( db, source )
+//  make_VMP( db, source )
 
 // if lAll // конвертировать все файлы
 //  make_mzdrav(db, source)

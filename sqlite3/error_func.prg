@@ -1,7 +1,7 @@
 #include 'function.ch'
 #include 'dict_error.ch'
 
-// ***** 06.06.22
+// 06.06.22
 Function out_error( nError, nfile, j, k )
 
   Do Case
@@ -33,6 +33,8 @@ Function out_error( nError, nfile, j, k )
     OutErr( 'Ошибка при очистки БД - ', nfile, hb_eol() )
   Case nError == INVALID_COMMAND_LINE
     OutErr( 'Совместное использование опций -all и -update недопустимо', hb_eol() )
+  Case nError == CREATE_TABLE_ERROR
+    OutErr( 'Ошибка создание таблицы ' + nfile, hb_eol() )
   End Case
 
   Return Nil
