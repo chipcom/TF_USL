@@ -62,21 +62,22 @@ Function mo_read_xml_tag( oNode, _aerr, _binding, _codepage )
   // _codepage - кодировка переданной строки
   Local ret := '', c, yes_err := ( ValType( _aerr ) == 'A' ), ;
     s_msg := 'Отсутствует значение обязательного тэга "' + oNode:title + '"'
-  Local codepage := Upper( _codepage )
+//  Local codepage := Upper( _codepage )
 
+  _codepage := Upper( _codepage )
   If Empty( oNode:aItems )
     If _binding .and. yes_err
       AAdd( _aerr, s_msg )
     Endif
   Elseif ( c := ValType( oNode:aItems[ 1 ] ) ) == 'C'
-    If codepage == 'WIN1251'
+    If _codepage == 'WIN1251'
       ret := hb_ANSIToOEM( AllTrim( oNode:aItems[ 1 ] ) )
-    Elseif codepage == 'RU1251'
+    Elseif _codepage == 'RU1251'
       // ret := hb_strToUTF8(alltrim(oNode:aItems[1]), 'ru1251')
       If HB_ISSTRING( oNode:aItems[ 1 ] )
         ret := AllTrim( hb_StrToUTF8( oNode:aItems[ 1 ] ), 'ru1251' )
       Endif
-    Elseif codepage == 'UTF8'
+    Elseif _codepage == 'UTF8'
       // ret := hb_Utf8ToStr( alltrim(oNode:aItems[1]), 'RU866' )
       ret := AllTrim( oNode:aItems[ 1 ] )
     Endif
