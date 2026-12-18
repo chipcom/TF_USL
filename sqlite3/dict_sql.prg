@@ -128,6 +128,8 @@ Procedure Main( ... )
   sqlite3_exec( db, 'PRAGMA auto_vacuum=0' )
   sqlite3_exec( db, 'PRAGMA page_size=4096' )
 
+//  make_VMP( db, source )  //  временно до 2027 года
+
   make_O0xx(db, source)
 //  make_okato( db, source )  
   make_F0xx( db, source, destination )
@@ -136,8 +138,6 @@ Procedure Main( ... )
   make_v0xx( db, source )
   make_other(db, source, destination )
   make_mzdrav(db, source)
-
-//  make_VMP( db, source )
 
 // if lAll // конвертировать все файлы
 //  make_mzdrav(db, source)
