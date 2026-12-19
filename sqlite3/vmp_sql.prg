@@ -443,16 +443,18 @@ Function make_method_VMP( db, source )
   out_obrabotka_eol()
   Return Nil
 
-// 18.12.26
+// 19.12.26
 function make_M005( db, source )
 
-  Local cmdText
+  Local cmdText, cmdIndex
   Local nfile, nameRef
   Local count := 0, cmdTextInsert := textBeginTrans
   Local k, j, k1, j1
   Local oXmlDoc, oXmlNode, oNode1
   Local mID, mID_Profile, mID_Name, mICD10, mID_Model, mID_Treatment
   Local mID_Method, mGroup, mPart, mFinance, mSort, d1, d2, d_end_year
+  Local d1_1, d2_1
+  Local max_length := 0
 
   //  1) ID, Код, Целочисленное, Уникальный идентификатор, Обязательное;
   //  2) PROFILE, Профиль МП, Строковое, Профиль оказываемой медицинской помощи;
@@ -473,14 +475,19 @@ function make_M005( db, source )
   //  17) DATE_BEGIN, Дата начала, Дата, Дата начала действия записи;
   //  18) DATE_END, Дата окончания, Дата, Дата окончания действия записи;
 
+//  cmdText := 'CREATE TABLE m005( id INTEGER PRIMARY KEY NOT NULL, id_profile INTEGER, id_name INTEGER, '
+//  cmdText += 'icd10 TEXT(6), id_model INTEGER, id_treatment INTEGER, id_method INTEGER, i_group INTEGER, '
+//  cmdText += 'part INTEGER, finance TEXT(20), sort INTEGER, date_begin TEXT(10), date_end TEXT(10), '
   cmdText := 'CREATE TABLE m005( id INTEGER PRIMARY KEY NOT NULL, id_profile INTEGER, id_name INTEGER, '
-  cmdText += 'icd10 TEXT(20), id_model INTEGER, id_treatment INTEGER, id_method INTEGER, i_group INTEGER, '
-  cmdText += 'part INTEGER, finance TEXT(20), sort INTEGER, date_begin TEXT(10), date_end TEXT(10), '
+  cmdText += 'icd_10 TEXT(6), id_model INTEGER, id_treatment INTEGER, id_method INTEGER, i_group INTEGER, '
+  cmdText += 'part INTEGER, date_begin TEXT(10), date_end TEXT(10), '
   cmdText += 'FOREIGN KEY (id_profile) REFERENCES profile_VMP (id), '
   cmdText += 'FOREIGN KEY (id_name) REFERENCES vid_VMP (id), '
   cmdText += 'FOREIGN KEY (id_model) REFERENCES model_VMP (id), '
   cmdText += 'FOREIGN KEY (id_treatment) REFERENCES treatment_VMP (id), '
   cmdText += 'FOREIGN KEY (id_method) REFERENCES method_VMP (id) ) '
+
+  cmdIndex := 'CREATE INDEX idx_icd_10 ON m005(icd_10);'
 
   nameRef := '1.2.643.5.1.13.13.11.1493.xml'  // может меняться из-за версий
   nfile := source + nameRef
@@ -518,7 +525,7 @@ function make_M005( db, source )
             mID := mo_read_xml_stroke( oNode1, 'ID', , , 'utf8' )
             mID_Profile := mo_read_xml_stroke( oNode1, 'ID_PROFILE', , , 'utf8' )
             mID_Name := mo_read_xml_stroke( oNode1, 'ID_NAME', , , 'utf8' )
-            mICD10 := mo_read_xml_stroke( oNode1, 'ICD10', , , 'utf8' )
+            mICD10 := mo_read_xml_stroke( oNode1, 'ICD_10', , , 'utf8' )
             mID_Model := mo_read_xml_stroke( oNode1, 'ID_MODEL', , , 'utf8' )
             mID_Treatment := mo_read_xml_stroke( oNode1, 'ID_TREATMENT', , , 'utf8' )
             mID_Method := mo_read_xml_stroke( oNode1, 'ID_METHOD', , , 'utf8' )
@@ -526,16 +533,25 @@ function make_M005( db, source )
             mPart := mo_read_xml_stroke( oNode1, 'PART', , , 'utf8' )
             mFinance := mo_read_xml_stroke( oNode1, 'FINANCE', , , 'utf8' )
             mSort := mo_read_xml_stroke( oNode1, 'SORT', , , 'utf8' )
-            d1 := mo_read_xml_stroke( oNode1, 'DATE_BEGIN', , , 'utf8' )
-            d2 := mo_read_xml_stroke( oNode1, 'DATE_END', , , 'utf8' )
 
-            d_end_year := Year( CToD( d2 ) )
+            max_length := Max( max_length, Len( mICD10 ) )
+
+            Set( _SET_DATEFORMAT, 'dd.mm.yyyy' )
+            d1_1 := CToD( mo_read_xml_stroke( oNode1, 'DATE_BEGIN', , , 'utf8' ) )
+            d2_1 := CToD( mo_read_xml_stroke( oNode1, 'DATE_END', , , 'utf8' ) )
+            Set( _SET_DATEFORMAT, 'yyyy-mm-dd' )
+            d1 := hb_ValToStr( d1_1 )
+            d2 := hb_ValToStr( d2_1 )
+            d_end_year := Year( d2_1 )
+
             if d_end_year >= 2026
               count++
-
+//              cmdTextInsert := cmdTextInsert + "INSERT INTO m005( id, id_profile, id_name, "
+//              cmdTextInsert += "icd10, id_model, id_treatment, id_method, i_group, "
+//              cmdTextInsert += "part, finance, sort, date_begin, date_end ) VALUES("
               cmdTextInsert := cmdTextInsert + "INSERT INTO m005( id, id_profile, id_name, "
-              cmdTextInsert += "icd10, id_model, id_treatment, id_method, i_group, "
-              cmdTextInsert += "part, finance, sort, date_begin, date_end ) VALUES("
+              cmdTextInsert += "icd_10, id_model, id_treatment, id_method, i_group, "
+              cmdTextInsert += "part, date_begin, date_end ) VALUES("
               cmdTextInsert += "" + mID + ","
               cmdTextInsert += "" + mID_Profile + ","
               cmdTextInsert += "" + mID_Name + ","
@@ -545,8 +561,8 @@ function make_M005( db, source )
               cmdTextInsert += "" + mID_Method + ","
               cmdTextInsert += "" + mGroup + ","
               cmdTextInsert += "" + mPart + ","
-              cmdTextInsert += "'" + mFinance + "',"
-              cmdTextInsert += "" + mSort + ","
+//              cmdTextInsert += "'" + mFinance + "',"
+//              cmdTextInsert += "" + mSort + ","
               cmdTextInsert += "'" + d1 + "',"
               cmdTextInsert += "'" + d2 + "');"
               If count == COMMIT_COUNT
@@ -565,6 +581,15 @@ function make_M005( db, source )
       sqlite3_exec( db, cmdTextInsert )
     Endif
   Endif
+
+  If sqlite3_exec( db, cmdIndex ) == SQLITE_OK
+    OutStd( 'CREATE INDEX for m005 idx_icd_10 - Ok' + hb_eol() )
+  Else
+    out_error( CREATE_TABLE_ERROR, 'idx_icd_10' )
+    Return Nil
+  Endif
+
+  out_utf8_to_str( hb_eol() + 'Максимальная длина - ' + Str( max_length ), 'RU866' )
 
   out_obrabotka_eol()
   return nil
